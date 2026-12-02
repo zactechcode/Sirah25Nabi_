@@ -7,6 +7,7 @@ let indeksNabiAktif = 0;
 function jalankanJamRealtime() {
   const elJam = document.getElementById('jam-realtime');
   const elTanggal = document.getElementById('tanggal-realtime');
+  const elHijriah = document.getElementById('tanggal-hijriah');
 
   function perbaruiWaktu() {
     const sekarang = new Date();
@@ -17,9 +18,23 @@ function jalankanJamRealtime() {
     const detik = String(sekarang.getSeconds()).padStart(2, '0');
     if (elJam) elJam.textContent = `${jam}:${menit}:${detik}`;
 
-    // Format Hari, Tanggal Bulan Tahun
+    // Format Hari, Tanggal Bulan Tahun (Masehi)
     const opsiTanggal = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
     if (elTanggal) elTanggal.textContent = sekarang.toLocaleDateString('id-ID', opsiTanggal);
+
+    // Format Kalender Hijriah (Native Intl)
+    if (elHijriah) {
+      try {
+        const formatHijri = new Intl.DateTimeFormat('id-ID-u-ca-islamic', {
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric'
+        });
+        elHijriah.textContent = formatHijri.format(sekarang);
+      } catch (e) {
+        elHijriah.textContent = '';
+      }
+    }
   }
 
   perbaruiWaktu();
@@ -31,7 +46,12 @@ function jalankanJamRealtime() {
    -------------------------------------------------------------------- */
 function tampilkanKatalogNabi(daftar = dataNabi) {
   const wadahKatalog = document.getElementById('katalog-grid');
+  const infoHasil = document.getElementById('info-hasil-katalog');
   if (!wadahKatalog) return;
+
+  if (infoHasil) {
+    infoHasil.textContent = `Menampilkan ${daftar.length} dari ${dataNabi.length} Nabi & Rasul`;
+  }
 
   if (daftar.length === 0) {
     wadahKatalog.innerHTML = `<p style="grid-column: 1/-1; text-align: center; color: #bad3c8;">Nabi tidak ditemukan.</p>`;
@@ -56,8 +76,37 @@ function tampilkanKatalogNabi(daftar = dataNabi) {
 /* --------------------------------------------------------------------
    3. LOGIKA BUKA BUKU 3D & GANTI HALAMAN
    -------------------------------------------------------------------- */
-function bukaBuku(indeks) {
+function animasiBalikHalaman(arah = 'berikutnya') {
+  const lembarFlip = document.getElementById('lembar-flip-3d');
+  const bukuTerbuka = document.getElementById('buku-terbuka');
+
+  if (lembarFlip) {
+    lembarFlip.classList.remove('flip-berikutnya', 'flip-sebelumnya');
+    void lembarFlip.offsetWidth; // Reset animasi CSS
+    lembarFlip.classList.add(arah === 'sebelumnya' ? 'flip-sebelumnya' : 'flip-berikutnya');
+  }
+
+  if (bukuTerbuka) {
+    bukuTerbuka.classList.remove('konten-masuk');
+    void bukuTerbuka.offsetWidth;
+    bukuTerbuka.classList.add('konten-masuk');
+  }
+}
+
+function perbaruiTombolNavigasiBuku(indeks) {
+  const btnSebelumnya = document.getElementById('btn-buku-sebelumnya');
+  const btnBerikutnya = document.getElementById('btn-buku-berikutnya');
+
+  if (btnSebelumnya) btnSebelumnya.disabled = (indeks <= 0);
+  if (btnBerikutnya) btnBerikutnya.disabled = (indeks >= dataNabi.length - 1);
+}
+
+function bukaBuku(indeks, opsi = {}) {
   if (indeks < 0 || indeks >= dataNabi.length) return;
+
+  const { gulir = true, animasi = true, arah } = opsi;
+  const arahFlip = arah || (indeks < indeksNabiAktif ? 'sebelumnya' : 'berikutnya');
+
   indeksNabiAktif = indeks;
 
   const nabi = dataNabi[indeks];
@@ -75,25 +124,28 @@ function bukaBuku(indeks) {
   const daftarMukjizat = document.getElementById('buku-mukjizat');
   daftarMukjizat.innerHTML = nabi.mukjizat.map(m => `<li>${m}</li>`).join('');
 
-  //Tampilkan Halaman Kanan 
+  // 2. Tampilkan Halaman Kanan
   document.getElementById('buku-kisah').textContent = nabi.kisah;
   document.getElementById('buku-ayat').textContent = nabi.ayat;
   document.getElementById('buku-hikmah').textContent = `Hikmah: ${nabi.hikmah}`;
   document.getElementById('buku-indikator').textContent = `Kitab Nabi: ${nabi.name} (${nabi.id}/25)`;
 
-  //Tampilkan seksi buku dan gulir layar ke buku
+  perbaruiTombolNavigasiBuku(indeks);
+
+  // 3. Tampilkan seksi buku dan jalankan animasi 3D
   if (seksiBuku) {
     seksiBuku.style.display = 'block';
-    seksiBuku.scrollIntoView({ behavior: 'smooth' });
+    if (animasi) animasiBalikHalaman(arahFlip);
+    if (gulir) seksiBuku.scrollIntoView({ behavior: 'smooth' });
   }
 }
 
 // Fungsi ganti ke nabi sebelumnya atau berikutnya
 function gantiHalaman(arah) {
   if (arah === 'sebelumnya' && indeksNabiAktif > 0) {
-    bukaBuku(indeksNabiAktif - 1);
+    bukaBuku(indeksNabiAktif - 1, { gulir: false, animasi: true, arah: 'sebelumnya' });
   } else if (arah === 'berikutnya' && indeksNabiAktif < dataNabi.length - 1) {
-    bukaBuku(indeksNabiAktif + 1);
+    bukaBuku(indeksNabiAktif + 1, { gulir: false, animasi: true, arah: 'berikutnya' });
   }
 }
 
@@ -111,6 +163,8 @@ function tutupBuku() {
    -------------------------------------------------------------------- */
 function inisialisasiPencarianDanFilter() {
   const inputCari = document.getElementById('input-cari');
+  const btnResetCari = document.getElementById('btn-reset-cari');
+  const selectEra = document.getElementById('filter-era');
   const btnSemua = document.getElementById('filter-semua');
   const btnUlulAzmi = document.getElementById('filter-ululazmi');
 
@@ -118,13 +172,19 @@ function inisialisasiPencarianDanFilter() {
 
   function filterData() {
     const kataKunci = inputCari ? inputCari.value.toLowerCase().trim() : '';
+    const eraAktif = selectEra ? selectEra.value : 'semua';
+
+    if (btnResetCari) {
+      btnResetCari.style.display = kataKunci.length > 0 ? 'inline-block' : 'none';
+    }
 
     const hasilFilter = dataNabi.filter(nabi => {
       const cocokKategori = filterAktif === 'semua' || (filterAktif === 'ululazmi' && nabi.ululAzmi);
+      const cocokEra = eraAktif === 'semua' || nabi.era === eraAktif;
       const cocokKata = nabi.name.toLowerCase().includes(kataKunci) || 
                         nabi.kaum.toLowerCase().includes(kataKunci) ||
                         nabi.title.toLowerCase().includes(kataKunci);
-      return cocokKategori && cocokKata;
+      return cocokKategori && cocokEra && cocokKata;
     });
 
     tampilkanKatalogNabi(hasilFilter);
@@ -132,6 +192,18 @@ function inisialisasiPencarianDanFilter() {
 
   if (inputCari) {
     inputCari.addEventListener('input', filterData);
+  }
+
+  if (btnResetCari && inputCari) {
+    btnResetCari.addEventListener('click', () => {
+      inputCari.value = '';
+      filterData();
+      inputCari.focus();
+    });
+  }
+
+  if (selectEra) {
+    selectEra.addEventListener('change', filterData);
   }
 
   if (btnSemua) {
@@ -395,6 +467,42 @@ function selesaiQuiz() {
   layarHasil.scrollIntoView({ behavior: 'smooth' });
 }
 
+function inisialisasiNavigasiUX() {
+  const btnMenuMobile = document.getElementById('btn-menu-mobile');
+  const navMenu = document.getElementById('nav-menu');
+  const btnKeAtas = document.getElementById('btn-ke-atas');
+
+  if (btnMenuMobile && navMenu) {
+    btnMenuMobile.addEventListener('click', () => {
+      const terbuka = navMenu.classList.toggle('terbuka');
+      btnMenuMobile.setAttribute('aria-expanded', String(terbuka));
+      btnMenuMobile.textContent = terbuka ? '✕' : '☰';
+    });
+
+    navMenu.querySelectorAll('a').forEach(link => {
+      link.addEventListener('click', () => {
+        navMenu.classList.remove('terbuka');
+        btnMenuMobile.setAttribute('aria-expanded', 'false');
+        btnMenuMobile.textContent = '☰';
+      });
+    });
+  }
+
+  if (btnKeAtas) {
+    window.addEventListener('scroll', () => {
+      if (window.scrollY > 350) {
+        btnKeAtas.classList.add('tampil');
+      } else {
+        btnKeAtas.classList.remove('tampil');
+      }
+    });
+
+    btnKeAtas.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
+}
+
 /* --------------------------------------------------------------------
    6. INISIALISASI SAAT HALAMAN SELESAI DIMUAT
    -------------------------------------------------------------------- */
@@ -402,6 +510,7 @@ document.addEventListener('DOMContentLoaded', () => {
   jalankanJamRealtime();
   tampilkanKatalogNabi();
   inisialisasiPencarianDanFilter();
+  inisialisasiNavigasiUX();
   
   // Pastikan tombol atau tautan yang mengarah ke buku selalu menampilkan seksi buku
   document.querySelectorAll('a[href="#seksi-buku"]').forEach(tautan => {
@@ -411,6 +520,21 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // Tampilkan buku pertama (Nabi Adam) sebagai demo awal
-  bukaBuku(0);
+  // Tampilkan buku pertama (Nabi Adam) sebagai demo awal tanpa auto-scroll
+  bukaBuku(0, { gulir: false, animasi: false });
+
+  // Navigasi keyboard (Panah Kiri / Kanan) untuk membalik halaman buku
+  document.addEventListener('keydown', (event) => {
+    const tagAktif = document.activeElement ? document.activeElement.tagName : '';
+    if (tagAktif === 'INPUT' || tagAktif === 'TEXTAREA') return;
+
+    const seksiBuku = document.getElementById('seksi-buku');
+    if (!seksiBuku || seksiBuku.style.display === 'none') return;
+
+    if (event.key === 'ArrowLeft') {
+      gantiHalaman('sebelumnya');
+    } else if (event.key === 'ArrowRight') {
+      gantiHalaman('berikutnya');
+    }
+  });
 });

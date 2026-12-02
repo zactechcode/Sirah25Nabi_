@@ -17,11 +17,14 @@
  
   <header class="header-utama">
     <div class="header-konten">
-      <div class="logo-brand">
-        <h1>SIRAH<span>25</span> NABI</h1>
+      <div class="header-bar-atas">
+        <div class="logo-brand">
+          <h1>SIRAH<span>25</span> NABI</h1>
+        </div>
+        <button class="btn-menu-mobile" id="btn-menu-mobile" aria-label="Buka Menu Navigasi" aria-expanded="false">☰</button>
       </div>
 
-      <nav class="nav-menu" aria-label="Menu Navigasi">
+      <nav class="nav-menu" id="nav-menu" aria-label="Menu Navigasi">
         <ul>
           <li><a href="#beranda">Beranda</a></li>
           <li><a href="#seksi-buku">📖 Buku 3D</a></li>
@@ -32,9 +35,10 @@
         </ul>
       </nav>
 
-      <!-- Widget Jam & Tanggal Realtime -->
+      <!-- Widget Jam & Tanggal Realtime (Masehi + Hijriah) -->
       <div class="widget-jam">
         <div id="tanggal-realtime">Memuat Tanggal...</div>
+        <div class="tanggal-hijriah" id="tanggal-hijriah"></div>
         <div class="jam-angka" id="jam-realtime">00:00:00</div>
       </div>
     </div>
@@ -69,8 +73,10 @@
           <div class="pita-buku" title="Pita Pembatas Buku"></div>
 
           <!-- Lembaran Buku Terbuka (Kiri & Kanan) -->
-          <div class="buku-terbuka">
-            
+          <div class="buku-terbuka" id="buku-terbuka">
+            <!-- Efek Lembar Kertas Berputar 3D -->
+            <div class="lembar-flip-3d" id="lembar-flip-3d" aria-hidden="true"></div>
+
             <!-- Halaman Kiri -->
             <article class="halaman-buku halaman-kiri">
               <span class="nomor-nabi-badge" id="buku-nomor">Nabi Ke-01 dari 25</span>
@@ -111,10 +117,10 @@
 
           <!-- Tombol Navigasi Lembar Buku -->
           <div class="kontrol-buku">
-            <button class="btn-buku" onclick="gantiHalaman('sebelumnya')">← Nabi Sebelumnya</button>
+            <button class="btn-buku" id="btn-buku-sebelumnya" onclick="gantiHalaman('sebelumnya')">← Nabi Sebelumnya</button>
             <span id="buku-indikator" style="font-size: 0.85rem; font-weight: bold; color: var(--warna-emas-muda);">Kitab Nabi (1/25)</span>
-            <button class="btn-buku" onclick="gantiHalaman('berikutnya')">Nabi Selanjutnya →</button>
-            <button class="btn-buku" style="background: #a93226; color: #fff;" onclick="tutupBuku()">Tutup Buku ✕</button>
+            <button class="btn-buku" id="btn-buku-berikutnya" onclick="gantiHalaman('berikutnya')">Nabi Selanjutnya →</button>
+            <button class="btn-buku btn-tutup-buku" onclick="tutupBuku()">Tutup Buku ✕</button>
           </div>
         </div>
       </div>
@@ -126,12 +132,24 @@
         <p>Klik tombol <strong>"Buka Buku Kisah"</strong> pada kartu nabi untuk membaca kitab sejarahnya di atas.</p>
       </div>
 
-      <!-- Filter Kategori & Pencarian Sederhana -->
+      <!-- Filter Kategori, Era, & Pencarian Sederhana -->
       <div class="bar-pencarian">
         <button class="btn-filter aktif" id="filter-semua">Semua Nabi (25)</button>
         <button class="btn-filter" id="filter-ululazmi">★ Rasul Ulul Azmi (5)</button>
-        <input type="text" class="input-cari" id="input-cari" placeholder="Ketik nama nabi atau kaum...">
+        <select class="select-era" id="filter-era" aria-label="Filter berdasarkan Era Sejarah">
+          <option value="semua">Semua Era (I – V)</option>
+          <option value="Era Awal Kemanusiaan">Era I: Awal Kemanusiaan</option>
+          <option value="Era Pemurnian Tauhid">Era II: Pemurnian Tauhid</option>
+          <option value="Era Ujian & Pembebasan">Era III: Ujian & Pembebasan</option>
+          <option value="Era Kerajaan Agung">Era IV: Kerajaan Agung</option>
+          <option value="Era Mukjizat Ruhani">Era V: Mukjizat Ruhani</option>
+        </select>
+        <div class="grup-input-cari">
+          <input type="text" class="input-cari" id="input-cari" placeholder="Ketik nama nabi atau kaum...">
+          <button type="button" class="btn-reset-cari" id="btn-reset-cari" title="Hapus pencarian" style="display: none;">✕</button>
+        </div>
       </div>
+      <p class="info-hasil-katalog" id="info-hasil-katalog">Menampilkan 25 dari 25 Nabi & Rasul</p>
 
       <!-- Grid Kartu Nabi  -->
       <div class="grid-katalog" id="katalog-grid">
@@ -241,24 +259,64 @@
       <!-- Garis Waktu 5 Era -->
       <div class="kotak-timeline">
         <div class="kartu-era">
+          <span class="era-nomor">Era I</span>
           <h3>Era I: Awal Kemanusiaan</h3>
-          <p>Masa penciptaan dan peradaban awal: Nabi Adam A.S., Idris A.S., Nuh A.S., Hud A.S., dan Shaleh A.S.</p>
+          <p>Masa penciptaan manusia pertama, literasi awal, dan dakwah tauhid di peradaban kuno.</p>
+          <div class="era-nabi-chips">
+            <button class="chip-nabi-era" onclick="bukaBuku(0)">#01 Adam A.S.</button>
+            <button class="chip-nabi-era" onclick="bukaBuku(1)">#02 Idris A.S.</button>
+            <button class="chip-nabi-era" onclick="bukaBuku(2)">#03 Nuh A.S. ★</button>
+            <button class="chip-nabi-era" onclick="bukaBuku(3)">#04 Hud A.S.</button>
+            <button class="chip-nabi-era" onclick="bukaBuku(4)">#05 Shaleh A.S.</button>
+          </div>
         </div>
         <div class="kartu-era">
+          <span class="era-nomor">Era II</span>
           <h3>Era II: Pemurnian Tauhid & Pembina Ka'bah</h3>
-          <p>Masa bapak para nabi: Nabi Ibrahim A.S., Luth A.S., Ismail A.S., Ishaq A.S., Ya'qub A.S., dan Yusuf A.S.</p>
+          <p>Masa bapak para nabi, pembangunan Ka'bah, dan pewarisan risalah tauhid kepada keturunannya.</p>
+          <div class="era-nabi-chips">
+            <button class="chip-nabi-era" onclick="bukaBuku(5)">#06 Ibrahim A.S. ★</button>
+            <button class="chip-nabi-era" onclick="bukaBuku(6)">#07 Luth A.S.</button>
+            <button class="chip-nabi-era" onclick="bukaBuku(7)">#08 Ismail A.S.</button>
+            <button class="chip-nabi-era" onclick="bukaBuku(8)">#09 Ishaq A.S.</button>
+            <button class="chip-nabi-era" onclick="bukaBuku(9)">#10 Ya'qub A.S.</button>
+            <button class="chip-nabi-era" onclick="bukaBuku(10)">#11 Yusuf A.S.</button>
+          </div>
         </div>
         <div class="kartu-era">
+          <span class="era-nomor">Era III</span>
           <h3>Era III: Ujian Kesabaran & Pembebasan Bani Israil</h3>
-          <p>Masa perlawanan tirani: Nabi Ayyub A.S., Syu'aib A.S., Musa A.S., Harun A.S., dan Dzulkifli A.S.</p>
+          <p>Masa keteguhan menghadapi ujian berat, perlawanan tirani Fir'aun, dan turunnya Taurat.</p>
+          <div class="era-nabi-chips">
+            <button class="chip-nabi-era" onclick="bukaBuku(11)">#12 Ayyub A.S.</button>
+            <button class="chip-nabi-era" onclick="bukaBuku(12)">#13 Syu'aib A.S.</button>
+            <button class="chip-nabi-era" onclick="bukaBuku(13)">#14 Musa A.S. ★</button>
+            <button class="chip-nabi-era" onclick="bukaBuku(14)">#15 Harun A.S.</button>
+            <button class="chip-nabi-era" onclick="bukaBuku(15)">#16 Dzulkifli A.S.</button>
+          </div>
         </div>
         <div class="kartu-era">
+          <span class="era-nomor">Era IV</span>
           <h3>Era IV: Kerajaan Agung & Pembela Kebenaran</h3>
-          <p>Masa kejayaan hukum adil: Nabi Daud A.S., Sulaiman A.S., Ilyas A.S., Ilyasa' A.S., dan Yunus A.S.</p>
+          <p>Masa kejayaan kerajaan adil, kitab Zabur, dan dakwah di wilayah Syam hingga Ninawa.</p>
+          <div class="era-nabi-chips">
+            <button class="chip-nabi-era" onclick="bukaBuku(16)">#17 Daud A.S.</button>
+            <button class="chip-nabi-era" onclick="bukaBuku(17)">#18 Sulaiman A.S.</button>
+            <button class="chip-nabi-era" onclick="bukaBuku(18)">#19 Ilyas A.S.</button>
+            <button class="chip-nabi-era" onclick="bukaBuku(19)">#20 Ilyasa' A.S.</button>
+            <button class="chip-nabi-era" onclick="bukaBuku(20)">#21 Yunus A.S.</button>
+          </div>
         </div>
         <div class="kartu-era">
+          <span class="era-nomor">Era V</span>
           <h3>Era V: Mukjizat Ruhani & Risalah Penutup</h3>
-          <p>Masa risalah universal: Nabi Zakariya A.S., Yahya A.S., Isa A.S., dan Nabi Muhammad S.A.W.</p>
+          <p>Masa penyucian jiwa Bani Israil hingga penyempurnaan risalah Islam bagi seluruh alam.</p>
+          <div class="era-nabi-chips">
+            <button class="chip-nabi-era" onclick="bukaBuku(21)">#22 Zakariya A.S.</button>
+            <button class="chip-nabi-era" onclick="bukaBuku(22)">#23 Yahya A.S.</button>
+            <button class="chip-nabi-era" onclick="bukaBuku(23)">#24 Isa A.S. ★</button>
+            <button class="chip-nabi-era" onclick="bukaBuku(24)">#25 Muhammad S.A.W. ★</button>
+          </div>
         </div>
       </div>
     </section>
@@ -527,6 +585,9 @@
       &copy; 2026 Tim Pengembang Kelompok Pemrograman Web. Dibuat murni menggunakan Vanilla HTML5, CSS3, & JS.
     </p>
   </footer>
+
+  <!-- Tombol Melayang Kembali ke Atas -->
+  <button class="btn-ke-atas" id="btn-ke-atas" aria-label="Kembali ke atas" title="Kembali ke atas">↑</button>
 
   <script src="assets/js/data.js"></script>
   <script src="assets/js/app.js"></script>
