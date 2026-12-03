@@ -1,6 +1,50 @@
 // Indeks nabi yang sedang dibuka di buku (0 = Adam A.S.)
 let indeksNabiAktif = 0;
 
+// Konfigurasi API Kisah Nabi & cache memori
+const API_KISAH_NABI_BASE = 'https://api.lolhuman.xyz/api/kisahnabi';
+const API_KEY_LOLHUMAN = '0758ebd9732b332ef989c666';
+const cacheKisahApi = new Map();
+
+function ambilSlugNabi(nama) {
+  return nama
+    .replace(/\s*(A\.S\.|S\.A\.W\.)/gi, '')
+    .replace(/['’`]/g, '')
+    .trim()
+    .toLowerCase();
+}
+
+async function ambilKisahDariApi(nabi) {
+  if (cacheKisahApi.has(nabi.id)) {
+    return cacheKisahApi.get(nabi.id);
+  }
+
+  const slug = ambilSlugNabi(nabi.name);
+  const url = `${API_KISAH_NABI_BASE}/${encodeURIComponent(slug)}?apikey=${encodeURIComponent(API_KEY_LOLHUMAN)}`;
+
+  try {
+    const respon = await fetch(url);
+    if (!respon.ok) throw new Error(`HTTP ${respon.status}`);
+
+    const data = await respon.json();
+    const hasil = data?.result;
+    const kisahApi =
+      typeof hasil === 'string'
+        ? hasil
+        : hasil?.story || hasil?.kisah || hasil?.description || '';
+
+    if (data?.status === 200 && kisahApi && kisahApi.trim()) {
+      const teksBersih = kisahApi.trim();
+      cacheKisahApi.set(nabi.id, teksBersih);
+      return teksBersih;
+    }
+  } catch (err) {
+    console.warn(`Gagal mengambil kisah ${nabi.name} dari API, memakai data lokal:`, err);
+  }
+
+  return nabi.kisah;
+}
+
 /* --------------------------------------------------------------------
    1. JAM REALTIME & KALENDER
    -------------------------------------------------------------------- */
@@ -67,7 +111,7 @@ function tampilkanKatalogNabi(daftar = dataNabi) {
       <div class="kartu-gelar">${nabi.title}</div>
       <p class="kartu-ringkasan">${nabi.kisah.substring(0, 95)}...</p>
       <button class="btn-baca-kartu" onclick="bukaBuku(${nabi.id - 1})">
-        📖 Buka Buku Kisah
+        Buka Buku Kisah
       </button>
     </div>
   `).join('');
@@ -125,7 +169,19 @@ function bukaBuku(indeks, opsi = {}) {
   daftarMukjizat.innerHTML = nabi.mukjizat.map(m => `<li>${m}</li>`).join('');
 
   // 2. Tampilkan Halaman Kanan
-  document.getElementById('buku-kisah').textContent = nabi.kisah;
+  const elKisah = document.getElementById('buku-kisah');
+  if (cacheKisahApi.has(nabi.id)) {
+    elKisah.textContent = cacheKisahApi.get(nabi.id);
+  } else {
+    elKisah.textContent = 'Memuat kisah dari API...';
+    ambilKisahDariApi(nabi).then(teksKisah => {
+      // Pastikan user belum berpindah ke nabi lain saat fetch selesai
+      if (indeksNabiAktif === indeks) {
+        elKisah.textContent = teksKisah;
+        elKisah.scrollTop = 0;
+      }
+    });
+  }
   document.getElementById('buku-ayat').textContent = nabi.ayat;
   document.getElementById('buku-hikmah').textContent = `Hikmah: ${nabi.hikmah}`;
   document.getElementById('buku-indikator').textContent = `Kitab Nabi: ${nabi.name} (${nabi.id}/25)`;
@@ -318,6 +374,101 @@ const bankSoalQuiz = [
     opsi: ["Membelah bulan menjadi dua", "Air memancar dari jari-jemari", "Kitab Suci Al-Qur'an", "Peristiwa Isra dan Mi'raj"],
     jawaban: 2,
     pembahasan: "Al-Qur'an Al-Karim adalah mukjizat agung nan abadi yang keasliannya dijamin langsung oleh Allah SWT hingga hari akhir zaman."
+  },
+  {
+    soal: "Nabi yang diutus kepada Kaum 'Ad dan selamat dari azab angin topan sangat dingin selama 7 malam 8 hari adalah...",
+    opsi: ["Nabi Shaleh A.S.", "Nabi Hud A.S.", "Nabi Luth A.S.", "Nabi Nuh A.S."],
+    jawaban: 1,
+    pembahasan: "Nabi Hud A.S. berdakwah kepada Kaum 'Ad yang bertubuh perkasa dan sombong, hingga Allah membinasakan kaum kafir dengan angin topan dingin."
+  },
+  {
+    soal: "Mukjizat Nabi Shaleh A.S. yang muncul dari batu karang atas permintaan Kaum Tsamud adalah...",
+    opsi: ["Tongkat menjadi ular", "Unta betina yang air susunya mencukupi warga", "Sumur air jernih di padang pasir", "Burung yang hidup kembali"],
+    jawaban: 1,
+    pembahasan: "Allah mengeluarkan unta betina mukjizat dari celah batu cadas untuk Kaum Tsamud, namun orang-orang zalim justru membunuhnya."
+  },
+  {
+    soal: "Nabi yang diutus kepada penduduk negeri Sadum dan diselamatkan Allah dari hujan batu belerang adalah...",
+    opsi: ["Nabi Luth A.S.", "Nabi Ishaq A.S.", "Nabi Ya'qub A.S.", "Nabi Harun A.S."],
+    jawaban: 0,
+    pembahasan: "Nabi Luth A.S. mengajak penduduk Sadum meninggalkan kemaksiatan dan menjaga kesucian fitrah manusia sebelum kota itu dibalikkan oleh azab Allah."
+  },
+  {
+    soal: "Siapakah putra Nabi Ibrahim A.S. bersama Sarah yang kelak menurunkan para nabi dari kalangan Bani Israil?",
+    opsi: ["Nabi Ismail A.S.", "Nabi Ishaq A.S.", "Nabi Luth A.S.", "Nabi Syu'aib A.S."],
+    jawaban: 1,
+    pembahasan: "Nabi Ishaq A.S. adalah putra Nabi Ibrahim A.S. dari Siti Sarah yang menurunkan Nabi Ya'qub A.S. serta silsilah para nabi Bani Israil."
+  },
+  {
+    soal: "Nabi yang memiliki gelar 'Israil' (Hamba Pilihan Allah) dan merupakan ayah dari 12 suku Bani Israil adalah...",
+    opsi: ["Nabi Ishaq A.S.", "Nabi Ya'qub A.S.", "Nabi Yusuf A.S.", "Nabi Musa A.S."],
+    jawaban: 1,
+    pembahasan: "Nabi Ya'qub A.S. bergelar Israil; dari kedua belas putranya (termasuk Nabi Yusuf A.S.) lahirlah dua belas suku Bani Israil."
+  },
+  {
+    soal: "Siapakah nabi yang mendampingi Nabi Musa A.S. berdakwah di hadapan Fir'aun karena kefasihan lisannya?",
+    opsi: ["Nabi Harun A.S.", "Nabi Syu'aib A.S.", "Nabi Dzulkifli A.S.", "Nabi Ilyas A.S."],
+    jawaban: 0,
+    pembahasan: "Allah mengabulkan doa Nabi Musa A.S. dengan mengangkat saudaranya, Nabi Harun A.S., sebagai pendamping dan juru bicara dalam berdakwah kepada Fir'aun."
+  },
+  {
+    soal: "Nabi yang dikenal memiliki kesabaran luar biasa dalam menepati janji berpuasa di siang hari dan beribadah di malam hari saat memimpin rakyatnya adalah...",
+    opsi: ["Nabi Ayyub A.S.", "Nabi Dzulkifli A.S.", "Nabi Daud A.S.", "Nabi Yahya A.S."],
+    jawaban: 1,
+    pembahasan: "Nabi Dzulkifli A.S. (Basyar) mendapat gelar Dzulkifli karena kesanggupan dan keteguhannya menepati amanah serta janji kepemimpinan yang adil."
+  },
+  {
+    soal: "Nabi yang berdakwah kepada penduduk Ba'labak yang menyembah berhala bernama Ba'al adalah...",
+    opsi: ["Nabi Ilyas A.S.", "Nabi Yunus A.S.", "Nabi Zakariya A.S.", "Nabi Shaleh A.S."],
+    jawaban: 0,
+    pembahasan: "Nabi Ilyas A.S. diutus kepada Bani Israil di wilayah Ba'labak yang menyimpang menyembah patung berhala Ba'al."
+  },
+  {
+    soal: "Siapakah nabi yang merupakan anak angkat sekaligus penerus dakwah Nabi Ilyas A.S.?",
+    opsi: ["Nabi Yahya A.S.", "Nabi Ilyasa' A.S.", "Nabi Dzulkifli A.S.", "Nabi Harun A.S."],
+    jawaban: 1,
+    pembahasan: "Nabi Ilyasa' A.S. meneruskan risalah Nabi Ilyas A.S. dalam membimbing Bani Israil kembali ke jalan tauhid."
+  },
+  {
+    soal: "Nabi yang berdoa memohon keturunan di usia senja saat merawat Maryam di Baitul Maqdis, lalu dikaruniai putra bernama Yahya adalah...",
+    opsi: ["Nabi Imran", "Nabi Zakariya A.S.", "Nabi Ishaq A.S.", "Nabi Ibrahim A.S."],
+    jawaban: 1,
+    pembahasan: "Nabi Zakariya A.S. terus berdoa dengan penuh harap hingga Allah mengaruniakan Nabi Yahya A.S. meskipun beliau dan istrinya telah berusia lanjut."
+  },
+  {
+    soal: "Nabi yang dikenal sebagai pemuda suci penuh kasih sayang, tidak pernah berbuat dosa, dan berani menegur penguasa zalim hingga wafat syahid adalah...",
+    opsi: ["Nabi Yahya A.S.", "Nabi Isa A.S.", "Nabi Yusuf A.S.", "Nabi Ismail A.S."],
+    jawaban: 0,
+    pembahasan: "Nabi Yahya A.S. sejak kecil dianugerahi hikmah, keteguhan hati, dan keberanian membela syariat Allah di hadapan penguasa yang melanggar hukum."
+  },
+  {
+    soal: "Manakah daftar 5 Rasul Ulul Azmi yang paling tepat?",
+    opsi: [
+      "Adam, Idris, Nuh, Ibrahim, Muhammad",
+      "Nuh, Ibrahim, Musa, Isa, Muhammad",
+      "Nuh, Hud, Ibrahim, Yusuf, Muhammad",
+      "Ibrahim, Ismail, Musa, Daud, Sulaiman"
+    ],
+    jawaban: 1,
+    pembahasan: "Lima Rasul Ulul Azmi yang memiliki keteguhan hati luar biasa adalah Nabi Nuh A.S., Ibrahim A.S., Musa A.S., Isa A.S., dan Muhammad S.A.W."
+  },
+  {
+    soal: "Nabi yang bersama ayahnya membangun kembali Ka'bah Baitullah dan menemukan mata air Zamzam saat masih bayi adalah...",
+    opsi: ["Nabi Ishaq A.S.", "Nabi Ismail A.S.", "Nabi Ya'qub A.S.", "Nabi Idris A.S."],
+    jawaban: 1,
+    pembahasan: "Nabi Ismail A.S. adalah putra Nabi Ibrahim A.S. bersama Siti Hajar; di bawah kakinya memancar air Zamzam dan kelak beliau membantu membangun Ka'bah."
+  },
+  {
+    soal: "Kitab suci yang diturunkan kepada Nabi Musa A.S. sebagai pedoman bagi Bani Israil adalah...",
+    opsi: ["Kitab Zabur", "Kitab Taurat", "Kitab Injil", "Suhuf Ibrahim"],
+    jawaban: 1,
+    pembahasan: "Kitab Taurat diturunkan kepada Nabi Musa A.S. di Bukit Sinai (Thur Sina) sebagai petunjuk dan hukum bagi Bani Israil."
+  },
+  {
+    soal: "Siapakah nabi pertama yang diberi kemampuan membaca rasi bintang (ilmu falak) dan diangkat Allah ke tempat yang tinggi?",
+    opsi: ["Nabi Adam A.S.", "Nabi Idris A.S.", "Nabi Nuh A.S.", "Nabi Sulaiman A.S."],
+    jawaban: 1,
+    pembahasan: "Nabi Idris A.S. dikenal sebagai pelopor literasi, ilmu falak, serta diangkat oleh Allah SWT ke martabat yang tinggi (QS. Maryam: 56-57)."
   }
 ];
 
@@ -329,8 +480,12 @@ let jawabanSalahCount = 0;
 let sudahMenjawabQuiz = false;
 
 function mulaiQuiz() {
-  // Acak dan ambil 10 soal dari bank soal
-  const bankAcak = [...bankSoalQuiz].sort(() => 0.5 - Math.random());
+  // Acak menggunakan Fisher-Yates shuffle lalu ambil 10 soal
+  const bankAcak = [...bankSoalQuiz];
+  for (let i = bankAcak.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [bankAcak[i], bankAcak[j]] = [bankAcak[j], bankAcak[i]];
+  }
   soalAktifQuiz = bankAcak.slice(0, 10);
   
   indeksSoalQuiz = 0;
